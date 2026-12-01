@@ -884,6 +884,7 @@ function PendingTrades() {
 /** One asset changing hands in the trade form */
 interface TradeSend {
   from: string
+  /** Chosen receiver; blank means "the other team" (set only in three-team deals) */
   to: string
   asset: string
 }
@@ -905,15 +906,18 @@ function TradeLogger({ ctx, onLogged }: { ctx: Context; onLogged: () => void }) 
   const picked = teams.filter(Boolean)
   const three = teams.length > 2
   const othersOf = (team: string) => picked.filter((t) => t !== team)
-  // Sends survive only while both ends are still in the deal
-  const live = sends.filter((s) => picked.includes(s.from) && picked.includes(s.to) && s.from !== s.to)
+  // A send counts while its giver is in the deal. Its receiver is the chosen
+  // team if that team is still in, else the first other team — so players can
+  // be tapped before the second team is picked.
+  const live = sends
+    .filter((s) => picked.includes(s.from))
+    .map((s) => ({ ...s, to: othersOf(s.from).includes(s.to) ? s.to : othersOf(s.from)[0] ?? '' }))
 
   const setTeam = (i: number, team: string) => setTeams((prev) => prev.map((t, j) => (j === i ? team : t)))
   const isSent = (from: string, asset: string) => live.some((s) => s.from === from && s.asset === asset)
   const add = (from: string, asset: string) => {
-    const to = othersOf(from)[0]
-    if (!to || !asset || isSent(from, asset)) return
-    setSends((prev) => [...prev.filter((s) => !(s.from === from && s.asset === asset)), { from, to, asset }])
+    if (!from || !asset || isSent(from, asset)) return
+    setSends((prev) => [...prev.filter((s) => !(s.from === from && s.asset === asset)), { from, to: '', asset }])
   }
   const remove = (from: string, asset: string) =>
     setSends((prev) => prev.filter((s) => !(s.from === from && s.asset === asset)))
@@ -995,7 +999,7 @@ function TradeLogger({ ctx, onLogged }: { ctx: Context; onLogged: () => void }) 
           {teams.map((team, i) => {
             const roster = team ? ctx.rosters?.[team] ?? [] : []
             const extras = live.filter((s) => s.from === team && !roster.includes(s.asset))
-            const canSend = !!team && othersOf(team).length > 0
+            const canSend = !!team
             return (
               <div key={i} className="space-y-2">
                 <div className="flex items-center gap-2">
