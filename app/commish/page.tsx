@@ -881,16 +881,62 @@ function PendingTrades() {
   )
 }
 
+/** One asset changing hands in the trade form */
+interface TradeSend {
+  from: string
+  to: string
+  asset: string
+}
+
+/**
+ * Trade form without typing: pick the teams, tap the players each one gives
+ * up off its roster, add pick swaps by overall number. Builds the same
+ * `{ team, gets }` parties the API always took.
+ */
 function TradeLogger({ ctx, onLogged }: { ctx: Context; onLogged: () => void }) {
-  const blank = () => ({ team: '', gets: '' })
-  const [parties, setParties] = useState([blank(), blank()])
+  const [teams, setTeams] = useState<string[]>(['', ''])
+  const [sends, setSends] = useState<TradeSend[]>([])
+  const [pickNo, setPickNo] = useState<string[]>(['', '', ''])
+  const [other, setOther] = useState<string[]>(['', '', ''])
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
   const [warnings, setWarnings] = useState<string[]>([])
 
-  const toAssets = (text: string) => text.split('\n').map((l) => l.trim()).filter(Boolean)
-  const update = (i: number, patch: Partial<{ team: string; gets: string }>) =>
-    setParties((prev) => prev.map((p, j) => (j === i ? { ...p, ...patch } : p)))
+  const picked = teams.filter(Boolean)
+  const three = teams.length > 2
+  const othersOf = (team: string) => picked.filter((t) => t !== team)
+  // Sends survive only while both ends are still in the deal
+  const live = sends.filter((s) => picked.includes(s.from) && picked.includes(s.to) && s.from !== s.to)
+
+  const setTeam = (i: number, team: string) => setTeams((prev) => prev.map((t, j) => (j === i ? team : t)))
+  const isSent = (from: string, asset: string) => live.some((s) => s.from === from && s.asset === asset)
+  const add = (from: string, asset: string) => {
+    const to = othersOf(from)[0]
+    if (!to || !asset || isSent(from, asset)) return
+    setSends((prev) => [...prev.filter((s) => !(s.from === from && s.asset === asset)), { from, to, asset }])
+  }
+  const remove = (from: string, asset: string) =>
+    setSends((prev) => prev.filter((s) => !(s.from === from && s.asset === asset)))
+  const toggle = (from: string, asset: string) => (isSent(from, asset) ? remove(from, asset) : add(from, asset))
+  const route = (from: string, asset: string, to: string) =>
+    setSends((prev) => prev.map((s) => (s.from === from && s.asset === asset ? { ...s, to } : s)))
+
+  const addPick = (i: number) => {
+    const n = parseInt(pickNo[i])
+    if (!teams[i] || !Number.isFinite(n) || n < 1) return
+    const round = Math.ceil(n / Math.max(1, ctx.teams.length))
+    add(teams[i], `Round ${round}, Pick ${n}`)
+    setPickNo((prev) => prev.map((v, j) => (j === i ? '' : v)))
+  }
+  const addOther = (i: number) => {
+    const text = other[i].trim().replace(/\s+/g, ' ')
+    if (!teams[i] || !text) return
+    add(teams[i], text)
+    setOther((prev) => prev.map((v, j) => (j === i ? '' : v)))
+  }
+
+  const receives = (team: string) => live.filter((s) => s.to === team)
+  const ready = picked.length === teams.length && picked.every((t) => receives(t).length > 0)
 
   const submit = async () => {
     setBusy(true)
@@ -900,7 +946,12 @@ function TradeLogger({ ctx, onLogged }: { ctx: Context; onLogged: () => void }) 
       const res = await fetch('/api/commish/trade', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ parties: parties.map((p) => ({ team: p.team, gets: toAssets(p.gets) })) }),
+        body: JSON.stringify({
+          parties: picked.map((team) => ({
+            team,
+            gets: receives(team).map((s) => (three ? `${s.asset} (from ${s.from})` : s.asset)),
+          })),
+        }),
       })
       const data = await res.json().catch(() => ({}))
       if (res.ok) {
@@ -916,7 +967,7 @@ function TradeLogger({ ctx, onLogged }: { ctx: Context; onLogged: () => void }) 
             (m) => `${m} isn't on any roster in this trade — check the spelling against the Rosters tab, then use "Apply to rosters".`,
           ),
         ])
-        setParties((prev) => prev.map((p) => ({ ...p, gets: '' })))
+        setSends([])
         onLogged()
       } else {
         setNote(data.error ?? 'Failed to log the trade')
@@ -928,62 +979,184 @@ function TradeLogger({ ctx, onLogged }: { ctx: Context; onLogged: () => void }) 
     }
   }
 
-  const chosen = parties.map((p) => p.team)
-  const ready = parties.every((p) => p.team && toAssets(p.gets).length > 0)
-  const examples = ['Zack Moss CIN (RB)', 'Jordan Mason', 'Round 3, Pick 30']
+  const field = 'rounded-md border border-input bg-background px-2 py-1.5 text-sm'
 
   return (
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-lg">Log a trade</CardTitle>
         <CardDescription>
-          Two or three teams. List what each team <em>receives</em>, one asset per line: players by name (team and
-          position optional), pick swaps as &quot;Round 2, Pick 19&quot;. In a three-team deal, who sent each player is
-          read off the rosters. Writes the Trades tab and moves the players.
+          Pick the teams, then tap the players each team <em>gives up</em>. Add pick swaps by overall pick number.
+          Writes the Trades tab and moves the players.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3">
-        <div className={`grid gap-4 ${parties.length > 2 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
-          {parties.map((p, i) => (
-            <div key={i} className="space-y-2">
-              <div className="flex items-center gap-2">
-                <select
-                  value={p.team}
-                  onChange={(e) => update(i, { team: e.target.value })}
-                  aria-label={`Team ${i + 1}`}
-                  className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm font-semibold"
-                >
-                  <option value="">Pick team…</option>
-                  {ctx.teams
-                    .filter((t) => t === p.team || !chosen.includes(t))
-                    .map((t) => (
+      <CardContent className="space-y-4">
+        <div className={`grid gap-4 ${three ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+          {teams.map((team, i) => {
+            const roster = team ? ctx.rosters?.[team] ?? [] : []
+            const extras = live.filter((s) => s.from === team && !roster.includes(s.asset))
+            const canSend = !!team && othersOf(team).length > 0
+            return (
+              <div key={i} className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <select
+                    value={team}
+                    onChange={(e) => setTeam(i, e.target.value)}
+                    aria-label={`Team ${i + 1}`}
+                    className={`w-full font-semibold ${field}`}
+                  >
+                    <option value="">Pick team…</option>
+                    {ctx.teams
+                      .filter((t) => t === team || !teams.includes(t))
+                      .map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                  </select>
+                  <span className="shrink-0 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    gives up
+                  </span>
+                </div>
+                {team && roster.length === 0 && (
+                  <p className="text-xs text-muted-foreground">No roster on the sheet for {team}. Add players below.</p>
+                )}
+                {roster.length > 0 && (
+                  <div className="flex max-h-56 flex-wrap gap-1.5 overflow-y-auto rounded-md border border-input p-2">
+                    {roster.map((player) => {
+                      const on = isSent(team, player)
+                      return (
+                        <button
+                          key={player}
+                          type="button"
+                          disabled={!canSend}
+                          aria-pressed={on}
+                          onClick={() => toggle(team, player)}
+                          className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${
+                            on
+                              ? 'border-primary bg-primary text-primary-foreground'
+                              : 'border-input bg-background hover:bg-muted'
+                          }`}
+                        >
+                          {on ? '✓ ' : ''}
+                          {player}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+                {extras.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {extras.map((s) => (
+                      <button
+                        key={s.asset}
+                        type="button"
+                        onClick={() => remove(team, s.asset)}
+                        aria-label={`Remove ${s.asset}`}
+                        className="rounded-full border border-primary bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground"
+                      >
+                        {s.asset} ✕
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {team && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="number"
+                      min={1}
+                      inputMode="numeric"
+                      value={pickNo[i]}
+                      onChange={(e) => setPickNo((prev) => prev.map((v, j) => (j === i ? e.target.value : v)))}
+                      onKeyDown={(e) => e.key === 'Enter' && addPick(i)}
+                      placeholder="Overall pick #"
+                      aria-label={`Overall pick number ${team} gives up`}
+                      className={`w-32 ${field}`}
+                    />
+                    <button
+                      type="button"
+                      disabled={!canSend || !pickNo[i]}
+                      onClick={() => addPick(i)}
+                      className="text-sm font-medium text-primary hover:underline disabled:text-muted-foreground disabled:no-underline"
+                    >
+                      + Add pick
+                    </button>
+                  </div>
+                )}
+                {team && (
+                  <details className="text-xs text-muted-foreground">
+                    <summary className="cursor-pointer">Player not listed?</summary>
+                    <div className="mt-2 flex items-center gap-2">
+                      <div className="min-w-0 flex-1">
+                        <PlayerSearch
+                          pool={ctx.pool ?? []}
+                          value={other[i]}
+                          onChange={(text) => setOther((prev) => prev.map((v, j) => (j === i ? text : v)))}
+                          onEnter={() => addOther(i)}
+                          placeholder="Search players"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!canSend || !other[i].trim()}
+                        onClick={() => addOther(i)}
+                        className="text-sm font-medium text-primary hover:underline disabled:text-muted-foreground disabled:no-underline"
+                      >
+                        + Add
+                      </button>
+                    </div>
+                  </details>
+                )}
+              </div>
+            )
+          })}
+        </div>
+
+        {picked.length >= 2 && (
+          <div className="space-y-2 rounded-md bg-muted/50 p-3 text-sm">
+            {picked.map((team) => (
+              <div key={team}>
+                <span className="font-semibold">{team} receives: </span>
+                {receives(team).length === 0 && <span className="text-muted-foreground">nothing yet</span>}
+                {receives(team).map((s, k) => (
+                  <span key={`${s.from}|${s.asset}`}>
+                    {k > 0 && ', '}
+                    {s.asset}
+                    {three && <span className="text-muted-foreground"> (from {s.from})</span>}
+                  </span>
+                ))}
+              </div>
+            ))}
+            {three &&
+              live.map((s) => (
+                <label key={`${s.from}|${s.asset}`} className="flex flex-wrap items-center gap-2 text-xs">
+                  <span>
+                    {s.asset} <span className="text-muted-foreground">from {s.from} goes to</span>
+                  </span>
+                  <select
+                    value={s.to}
+                    onChange={(e) => route(s.from, s.asset, e.target.value)}
+                    className="rounded-md border border-input bg-background px-1.5 py-1 text-xs"
+                  >
+                    {othersOf(s.from).map((t) => (
                       <option key={t} value={t}>
                         {t}
                       </option>
                     ))}
-                </select>
-                <span className="shrink-0 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  receives
-                </span>
-              </div>
-              <textarea
-                value={p.gets}
-                onChange={(e) => update(i, { gets: e.target.value })}
-                placeholder={examples[i]}
-                aria-label={`What ${p.team || `team ${i + 1}`} receives`}
-                className="h-24 w-full rounded-md border border-input bg-background p-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-              />
-            </div>
-          ))}
-        </div>
+                  </select>
+                </label>
+              ))}
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={submit} disabled={!ready || busy || !ctx.sheetConfigured}>
             {busy ? 'Saving…' : 'Log trade'}
           </Button>
-          {parties.length < 3 ? (
+          {!three ? (
             <button
               type="button"
-              onClick={() => setParties((prev) => [...prev, blank()])}
+              onClick={() => setTeams((prev) => [...prev, ''])}
               className="text-sm font-medium text-primary hover:underline"
             >
               + Add a third team
@@ -991,7 +1164,7 @@ function TradeLogger({ ctx, onLogged }: { ctx: Context; onLogged: () => void }) 
           ) : (
             <button
               type="button"
-              onClick={() => setParties((prev) => prev.slice(0, 2))}
+              onClick={() => setTeams((prev) => prev.slice(0, 2))}
               className="text-sm text-muted-foreground hover:underline"
             >
               Remove third team
