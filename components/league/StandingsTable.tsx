@@ -25,7 +25,7 @@ export function StandingsTable({
 
   return (
     <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
-      <table className={`w-full text-sm ${compact ? 'min-w-[340px]' : 'min-w-[560px]'}`}>
+      <table className={`w-full text-sm ${compact ? 'min-w-[340px]' : 'min-w-[700px]'}`}>
         <thead>
           <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
             <th className="px-3 py-2.5 font-medium">#</th>
@@ -37,6 +37,8 @@ export function StandingsTable({
               <>
                 <th className="px-3 py-2.5 text-right font-medium">PF</th>
                 <th className="px-3 py-2.5 text-right font-medium">PA</th>
+                <th className="whitespace-nowrap px-3 py-2.5 text-right font-medium">Avg PF</th>
+                <th className="whitespace-nowrap px-3 py-2.5 text-right font-medium">Avg PA</th>
                 <th className="px-3 py-2.5 text-right font-medium">Diff</th>
                 <th className="px-3 py-2.5 text-right font-medium">Streak</th>
               </>
@@ -66,6 +68,10 @@ export function StandingsTable({
                     <td className="tabular px-3 py-2.5 text-right">{s.pointsFor.toLocaleString()}</td>
                     <td className="tabular px-3 py-2.5 text-right text-muted-foreground">
                       {s.pointsAgainst.toLocaleString()}
+                    </td>
+                    <td className="tabular px-3 py-2.5 text-right">{s.avgPointsFor.toFixed(1)}</td>
+                    <td className="tabular px-3 py-2.5 text-right text-muted-foreground">
+                      {s.avgPointsAgainst.toFixed(1)}
                     </td>
                     <td
                       className={`tabular px-3 py-2.5 text-right ${s.diff > 0 ? 'text-win' : s.diff < 0 ? 'text-loss' : ''}`}
