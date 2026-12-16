@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { getDefaultSeason } from '@/lib/data'
-import { computePot, CURRENT_SEASON, HONORS, LEAGUE } from '@/lib/league'
+import { computePot, CURRENT_SEASON, LEAGUE } from '@/lib/league'
+import { buildBracket, seasonHonors } from '@/lib/data/playoffs'
 import { MatchupCard } from '@/components/league/MatchupCard'
 import { StandingsTable } from '@/components/league/StandingsTable'
 import { TeamMark } from '@/components/league/TeamMark'
@@ -24,12 +25,15 @@ export default async function HomePage() {
   const mvp = weekPlayers.length ? weekPlayers.reduce((a, b) => (b.score > a.score ? b : a)) : null
 
   // Next week's slate
-  const nextWeek = season.schedule.find((s) => s.week === week + 1 && week + 1 <= LEAGUE.regularSeasonWeeks)
+  const nextWeek = season.schedule.find((s) => s.week === week + 1)
   const nextPairs = nextWeek ? pairsOf(nextWeek) : []
 
   const odds = !isArchive && !regularSeasonDone ? simulateSeason(season) : null
   const playoffsDone = week > LEAGUE.regularSeasonWeeks
-  const honors = HONORS.find((h) => h.season === season.season)
+  const honors = seasonHonors(season)
+  // Once the seeds are locked the bracket drives the headline and the next slate
+  const bracket = regularSeasonDone ? buildBracket(season) : null
+  const playoffRound = bracket?.locked ? bracket.rounds.find((r) => r.week === week) : undefined
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-8">
@@ -43,9 +47,11 @@ export default async function HomePage() {
               ? 'The season is almost here'
               : playoffsDone && honors?.champion
                 ? `${honors.champion} took the crown`
-                : regularSeasonDone
-                  ? `Regular season complete`
-                  : `Week ${week} is in the books`}
+                : playoffRound
+                  ? `The ${playoffRound.name.toLowerCase()} are in the books`
+                  : regularSeasonDone
+                    ? `Regular season complete`
+                    : `Week ${week} is in the books`}
           </h1>
           <p className="mt-2 max-w-xl text-muted-foreground">
             {week === 0
@@ -58,10 +64,17 @@ export default async function HomePage() {
                   ]
                     .filter(Boolean)
                     .join(' · ') + '.'
-                : regularSeasonDone
-                  ? `Playoffs run Weeks 15–17 — top ${LEAGUE.playoffTeams} in, ${LEAGUE.playoffByes === 1 ? 'the #1 seed gets a bye' : `top ${LEAGUE.playoffByes} get byes`}. The bottom ${LEAGUE.turdBowlTeams} fight out the Turd Bowl.`
-                  : `${LEAGUE.regularSeasonWeeks - week} week${LEAGUE.regularSeasonWeeks - week === 1 ? '' : 's'} left in the regular season.`}
+                : playoffRound && bracket
+                  ? `Still alive: ${bracket.alive.join(', ')}.${bracket.turd ? ` ${bracket.turd} is the Turd.` : ''}`
+                  : regularSeasonDone
+                    ? `Playoffs run Weeks 15–17 — top ${LEAGUE.playoffTeams} in, ${LEAGUE.playoffByes === 1 ? 'the #1 seed gets a bye' : `top ${LEAGUE.playoffByes} get byes`}. The bottom ${LEAGUE.turdBowlTeams} fight out the Turd Bowl.`
+                    : `${LEAGUE.regularSeasonWeeks - week} week${LEAGUE.regularSeasonWeeks - week === 1 ? '' : 's'} left in the regular season.`}
           </p>
+          {bracket?.locked && (
+            <Link href="/playoffs" className="mt-2 inline-block text-sm font-medium text-primary hover:underline">
+              See the bracket →
+            </Link>
+          )}
         </div>
         {isArchive && (
           <p className="rounded-lg border bg-card px-3 py-2 text-sm text-muted-foreground">

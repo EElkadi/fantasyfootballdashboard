@@ -39,6 +39,15 @@ export default async function StandingsPage({ searchParams }: { searchParams: { 
         <>
           <StandingsTable standings={season.standings} odds={sim?.odds ?? null} teamNames={season.teamNames} />
 
+          <p className="text-sm">
+            <Link
+              href={`/playoffs${seasonParam ? `?season=${seasonParam}` : ''}`}
+              className="font-medium text-primary hover:underline"
+            >
+              {regularSeasonDone ? 'See the playoff bracket →' : 'See the bracket if the season ended today →'}
+            </Link>
+          </p>
+
           {sim && (
             <section className="space-y-3">
               <h2 className="text-xl font-bold tracking-tight">Playoff picture</h2>

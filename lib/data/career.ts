@@ -1,4 +1,4 @@
-import { HONORS, LEAGUE } from '@/lib/league'
+import { HONORS, LEAGUE, SeasonHonors } from '@/lib/league'
 import { SeasonData } from '@/lib/types'
 import { RecordBook } from './records'
 
@@ -78,9 +78,9 @@ export interface Trophy {
 }
 
 /** Everything worth putting in a display case: league honors plus any record-book entry this team holds. */
-export function trophyCase(team: string, book: RecordBook): Trophy[] {
+export function trophyCase(team: string, book: RecordBook, honors: SeasonHonors[] = HONORS): Trophy[] {
   const trophies: Trophy[] = []
-  for (const h of HONORS) {
+  for (const h of honors) {
     if (h.champion === team) trophies.push({ emoji: '🏆', title: 'League Champion', detail: `${h.season} title`, season: h.season, tier: 'honor' })
     if (h.runnerUp === team) trophies.push({ emoji: '🥈', title: 'Runner-up', detail: `Lost the ${h.season} final`, season: h.season, tier: 'honor' })
     if (h.third === team) trophies.push({ emoji: '🥉', title: 'Third place', detail: `${h.season} consolation winner`, season: h.season, tier: 'honor' })

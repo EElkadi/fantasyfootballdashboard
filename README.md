@@ -22,6 +22,12 @@ WhatsApp scores ──paste──▶ /commish ──review──▶ Google Sheet
   overall record → head-to-head among the tied teams → points scored), so they
   can't drift from the results like a hand-maintained tab can. Playoff odds
   seed simulated seasons with the same rule.
+- **The playoffs run themselves.** Once Week 14 is fully in, the bracket's
+  pairings join the schedule (weeks 15–17 are not in the sheet's week grid),
+  so the next slate, `/lineups`, the recap and `/commish`'s opponent check all
+  follow it. Later rounds appear as the games that decide them are saved, and
+  the champion, podium and Turd are read off the box scores — `HONORS` in
+  `lib/league.ts` only needs an entry to correct or backfill.
 - **Past seasons** are archived as CSVs under `data/seasons/<year>/` and feed
   the Record Book and all-time head-to-head numbers.
 
@@ -32,6 +38,7 @@ WhatsApp scores ──paste──▶ /commish ──review──▶ Google Sheet
 | `/` | Weekly hub: results, awards (top score, MVP, beatdown, nailbiter), next slate, standings snapshot |
 | `/matchups` | Week browser with full box scores (`?week=`, `?season=`) |
 | `/standings` | Full table with playoff line + Turd Bowl zone, Monte Carlo playoff odds, power rankings, luck index |
+| `/playoffs` | The bracket: seeds from the final table, #1 bye, re-seeded semifinals, final + 3rd place game, and the Turd Bowl — filled in from the box scores as they're saved. Before Week 14 it shows the bracket "if the season ended today" |
 | `/teams/<owner>` | Team page: weekly chart vs league average, top contributors, all-time H2H, season history |
 | `/draft` | Position-color-coded draft board per season with steals/busts value analysis; live-updating on draft night |
 | `/waivers` | Transactions: waiver log with per-team spending, the live pot (dues + waiver fees), and the trade ledger |
@@ -186,6 +193,7 @@ npx tsx tests/data.test.ts     # transforms, schedule rules, clinch math
 npx tsx tests/features.test.ts # awards, recap metrics + text, predictions, career
 npx tsx tests/rosters-lineups.test.ts # lineup merging, team names, roster provenance, lineup-mode parsing
 npx tsx tests/sheet-writes.test.ts # score row placement, 2- and 3-team trades -> rosters
+npx tsx tests/playoffs.test.ts # bracket seeding, re-seeding, Turd Bowl, derived honors (replays 2024 + 2025)
 npx tsx tests/forfeit.test.ts  # double forfeits: 0-2 standings, top-6 cut, awards, recap
 NODE_OPTIONS=--conditions=react-server npx tsx tests/sheets-api.test.ts # trade writes against a mocked Sheets API
 npm run lint && npx tsc --noEmit

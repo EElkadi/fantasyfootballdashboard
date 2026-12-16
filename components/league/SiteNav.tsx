@@ -11,6 +11,7 @@ const LINKS = [
   { href: '/', label: 'Home' },
   { href: '/matchups', label: 'Matchups' },
   { href: '/standings', label: 'Standings' },
+  { href: '/playoffs', label: 'Playoffs' },
   { href: '/lineups', label: 'Lineups' },
   { href: '/rosters', label: 'Rosters' },
   { href: '/teams', label: 'Teams' },
