@@ -26,6 +26,7 @@ import {
   gridToRosters,
   wideRowToMatchup,
 } from './transform'
+import { buildBracket, playoffSchedule } from './playoffs'
 import { computeStandings } from './standings'
 import { enrichFromPool, poolIndex } from '@/lib/players'
 
@@ -92,6 +93,12 @@ function assemble(
     teamWeeks.filter((r) => regular(r.week)),
     matchups.filter((m) => regular(m.week)),
   )
+  // The week grid stops at the regular season; the bracket supplies the rest
+  // as its pairings settle. A playoff row typed into the grid by hand stays.
+  const bracketWeeks = playoffSchedule(buildBracket({ standings, matchups })).filter(
+    (w) => !schedule.some((s) => s.week === w.week),
+  )
+  if (bracketWeeks.length > 0) schedule = [...schedule, ...bracketWeeks].sort((a, b) => a.week - b.week)
   const weeks = Array.from(new Set(matchups.map((m) => m.week))).sort((a, b) => a - b)
   const teams =
     standings.length > 0

@@ -3,7 +3,8 @@ import { availableSeasons, getPredictions, getSeason } from '@/lib/data'
 import { consensusOrder, scorePredictions } from '@/lib/data/predictions'
 import { hasLiveSheet } from '@/lib/data/sheets'
 import { leaguePasscodeConfigured } from '@/lib/commish/auth'
-import { ACTIVE_OWNERS, CURRENT_SEASON, HONORS, LEAGUE, PREDICTIONS_LOCK_AT, predictionsLocked } from '@/lib/league'
+import { seasonHonors } from '@/lib/data/playoffs'
+import { ACTIVE_OWNERS, CURRENT_SEASON, LEAGUE, PREDICTIONS_LOCK_AT, predictionsLocked } from '@/lib/league'
 import { PredictionForm } from '@/components/league/PredictionForm'
 import { TeamMark } from '@/components/league/TeamMark'
 import { PageHeader } from '@/components/league/PageHeader'
@@ -21,7 +22,7 @@ export default async function PredictionsPage({ searchParams }: { searchParams: 
   const locked = !isCurrent || predictionsLocked()
   const teams = isCurrent ? ACTIVE_OWNERS.map((o) => o.name) : season.teams
   const submitted = predictions.map((p) => p.manager)
-  const honors = HONORS.find((h) => h.season === seasonYear)
+  const honors = seasonHonors(season)
   const hasStandings = season.standings.length > 0
   const scores = locked ? scorePredictions(predictions, season.standings, honors) : []
   const consensus = locked ? consensusOrder(predictions, teams) : []

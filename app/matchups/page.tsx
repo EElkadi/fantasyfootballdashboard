@@ -39,7 +39,7 @@ export default async function MatchupsPage({
 
   const allWeeks = [
     ...season.weeks,
-    ...season.schedule.filter((s) => s.week <= LEAGUE.regularSeasonWeeks).map((s) => s.week),
+    ...season.schedule.map((s) => s.week),
   ]
   const weekLink = (w: number) =>
     `/matchups?week=${w}${seasonParam ? `&season=${seasonParam}` : ''}`

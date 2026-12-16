@@ -4,6 +4,7 @@ import { Metadata } from 'next'
 import { getAllSeasons, getDefaultSeason } from '@/lib/data'
 import { buildRecordBook, careerHeadToHead } from '@/lib/data/records'
 import { careerSummary, trophyCase } from '@/lib/data/career'
+import { leagueHonors } from '@/lib/data/playoffs'
 import { LEAGUE, resolveOwner, teamNameOf, ownerColor } from '@/lib/league'
 import { ScoresChart, SeriesPoint } from '@/components/league/ScoresChart'
 import { playerSlug } from '@/lib/players'
@@ -52,7 +53,7 @@ export default async function TeamPage({ params }: { params: { team: string } })
 
   const h2h = careerHeadToHead(allSeasons, team)
   const career = careerSummary(allSeasons, team)
-  const trophies = trophyCase(team, buildRecordBook(allSeasons))
+  const trophies = trophyCase(team, buildRecordBook(allSeasons), leagueHonors(allSeasons))
   const seasonHistory = allSeasons
     .map((s) => ({ season: s.season, standing: s.standings.find((x) => x.team === team) }))
     .filter((s) => s.standing)

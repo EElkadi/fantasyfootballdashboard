@@ -60,7 +60,7 @@ export default async function RecapPage({ params }: { params: { week: string } }
   }
 
   const isRegular = week <= LEAGUE.regularSeasonWeeks
-  const next = season.schedule.find((s) => s.week === week + 1 && week + 1 <= LEAGUE.regularSeasonWeeks)
+  const next = season.schedule.find((s) => s.week === week + 1)
   const text = recapText({
     season: season.season,
     week,

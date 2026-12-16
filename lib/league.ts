@@ -140,15 +140,21 @@ export function computePot(waiverFees: number) {
   }
 }
 
-/** Past champions — extend as history gets filled in. */
-export const HONORS: {
+export interface SeasonHonors {
   season: number
   champion?: string
   runnerUp?: string
   third?: string
   scoringChamp?: string
   turd?: string
-}[] = [
+}
+
+/**
+ * Past champions. A season missing here (or missing a field) is filled in
+ * from its playoff box scores — see seasonHonors in lib/data/playoffs.ts — so
+ * an entry is only needed to correct or backfill what the scores can't show.
+ */
+export const HONORS: SeasonHonors[] = [
   { season: 2025, champion: 'Chuy', runnerUp: 'Jay', third: 'Paco', scoringChamp: 'Paco', turd: 'Kenny' },
   { season: 2024, champion: 'Julio', runnerUp: 'Chuy', third: 'ATL', scoringChamp: 'Chuy', turd: 'Marco' },
 ]

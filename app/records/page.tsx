@@ -2,7 +2,8 @@ import { Metadata } from 'next'
 import { getAllSeasons } from '@/lib/data'
 import { buildRecordBook, RecordEntry } from '@/lib/data/records'
 import Link from 'next/link'
-import { HONORS, resolveOwner } from '@/lib/league'
+import { resolveOwner } from '@/lib/league'
+import { leagueHonors } from '@/lib/data/playoffs'
 import { playerSlug } from '@/lib/players'
 import { TeamMark } from '@/components/league/TeamMark'
 import { PageHeader } from '@/components/league/PageHeader'
@@ -14,6 +15,7 @@ export const metadata: Metadata = { title: 'Records' }
 export default async function RecordsPage() {
   const seasons = await getAllSeasons()
   const book = buildRecordBook(seasons)
+  const honors = leagueHonors(seasons)
   const years = seasons.map((s) => s.season)
   const span =
     years.length === 0 ? '' : years.length === 1 ? `${years[0]}` : `${Math.min(...years)}–${Math.max(...years)}`
@@ -22,11 +24,11 @@ export default async function RecordsPage() {
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-8">
       <PageHeader title="Record Book" description={`Every number below comes from the actual box scores${span ? ` (${span})` : ''}. History grows as more seasons are archived.`} />
 
-      {HONORS.length > 0 && (
+      {honors.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-xl font-bold tracking-tight">Champions</h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {HONORS.map((h) => (
+            {honors.map((h) => (
               <div key={h.season} className="rounded-xl border bg-card p-4 shadow-sm">
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{h.season}</p>
                 {h.champion && <p className="mt-1 text-lg font-bold">🏆 {h.champion}</p>}

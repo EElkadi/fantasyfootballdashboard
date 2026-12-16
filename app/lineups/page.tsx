@@ -70,7 +70,7 @@ export default async function LineupsPage({ searchParams }: { searchParams: { we
   const weeks = [
     ...season.weeks,
     ...season.lineups.map((l) => l.week),
-    ...season.schedule.filter((s) => s.week <= LEAGUE.regularSeasonWeeks).map((s) => s.week),
+    ...season.schedule.map((s) => s.week),
   ]
   const seasonQuery = seasonParam ? `&season=${seasonParam}` : ''
   const hasMismatch = pairs.some(([a, b]) => [a, b].filter(Boolean).some((t) => mismatches(side(t)) > 0))
