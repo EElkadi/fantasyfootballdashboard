@@ -260,3 +260,56 @@ export function leagueHonors(seasons: Pick<SeasonData, 'season' | 'standings' | 
   for (const h of HONORS) if (!list.some((x) => x.season === h.season)) list.push(h)
   return list.sort((a, b) => b.season - a.season)
 }
+
+/** A bracket slot as the share image draws it: no box score, just the number. */
+export interface CardSlot extends BracketSlot {
+  score?: number
+  won?: boolean
+}
+export interface CardGame {
+  title: string
+  top: CardSlot
+  bottom: CardSlot
+  decided: boolean
+}
+export interface CardRound {
+  week: number
+  name: string
+  byes: BracketSlot[]
+  games: CardGame[]
+}
+/** Everything the shareable bracket image needs, small enough to hand to the browser. */
+export interface BracketCardData {
+  season: number
+  locked: boolean
+  rounds: CardRound[]
+  turdBowl: CardRound[]
+  champion?: string
+  runnerUp?: string
+  third?: string
+  turd?: string
+}
+
+export function bracketCardData(season: number, bracket: PlayoffBracket): BracketCardData {
+  const slot = (g: BracketGame, s: BracketSlot): CardSlot => {
+    const m = g.matchup
+    const score = m && !m.forfeit && s.team ? (m.team1.team === s.team ? m.team1.total : m.team2.total) : undefined
+    return { ...s, score, won: g.winner ? g.winner === s.team : undefined }
+  }
+  const round = (r: BracketRound): CardRound => ({
+    week: r.week,
+    name: r.name,
+    byes: r.byes,
+    games: r.games.map((g) => ({ title: g.title, top: slot(g, g.top), bottom: slot(g, g.bottom), decided: !!g.winner })),
+  })
+  return {
+    season,
+    locked: bracket.locked,
+    rounds: bracket.rounds.map(round),
+    turdBowl: bracket.turdBowl.map(round),
+    champion: bracket.champion,
+    runnerUp: bracket.runnerUp,
+    third: bracket.third,
+    turd: bracket.turd,
+  }
+}

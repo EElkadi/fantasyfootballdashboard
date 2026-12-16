@@ -38,7 +38,7 @@ WhatsApp scores ──paste──▶ /commish ──review──▶ Google Sheet
 | `/` | Weekly hub: results, awards (top score, MVP, beatdown, nailbiter), next slate, standings snapshot |
 | `/matchups` | Week browser with full box scores (`?week=`, `?season=`) |
 | `/standings` | Full table with playoff line + Turd Bowl zone, Monte Carlo playoff odds, power rankings, luck index |
-| `/playoffs` | The bracket: seeds from the final table, #1 bye, re-seeded semifinals, final + 3rd place game, and the Turd Bowl — filled in from the box scores as they're saved. Before Week 14 it shows the bracket "if the season ended today" |
+| `/playoffs` | The bracket: seeds from the final table, #1 bye, re-seeded semifinals, final + 3rd place game, and the Turd Bowl — filled in from the box scores as they're saved. **Share bracket image** makes one 1080×1080 PNG of both brackets for the chat (share sheet on mobile, download elsewhere). Before Week 14 it shows the bracket "if the season ended today" |
 | `/teams/<owner>` | Team page: weekly chart vs league average, top contributors, all-time H2H, season history |
 | `/draft` | Position-color-coded draft board per season with steals/busts value analysis; live-updating on draft night |
 | `/waivers` | Transactions: waiver log with per-team spending, the live pot (dues + waiver fees), and the trade ledger |

@@ -2,7 +2,7 @@ import { readFileSync } from 'fs'
 import { parse } from 'csv-parse/sync'
 import { gridToSchedule, longToMatchups, matchupsToTeamWeeks, matchupsToPlayerWeeks } from '../lib/data/transform'
 import { computeStandings } from '../lib/data/standings'
-import { buildBracket, playoffSchedule, seasonHonors } from '../lib/data/playoffs'
+import { bracketCardData, buildBracket, playoffSchedule, seasonHonors } from '../lib/data/playoffs'
 import { HONORS } from '../lib/league'
 import { SeasonData } from '../lib/types'
 
@@ -98,6 +98,16 @@ check('honors: recorded values win over derived ones', seasonHonors(loadSeason(2
   check('wk10: seeds are not locked', !b.locked)
   check('wk10: nothing joins the schedule', playoffSchedule(b).length === 0)
   check('wk10: no honors', seasonHonors({ ...loadSeason(2025, 10), season: 1925 }) === undefined)
+}
+// --- The share image's data: scores and winners, no box scores ---
+{
+  const card = bracketCardData(2025, buildBracket(loadSeason(2025))!)
+  const final = card.rounds[2].games[0]
+  check('card: final carries scores and the winner', final.top.team === 'Chuy' && final.top.score === 87 && final.top.won === true && final.bottom.score === 81 && final.bottom.won === false)
+  check('card: Turd Bowl and honors come along', card.turdBowl[1].games[0].bottom.team === 'Kenny' && card.turd === 'Kenny' && card.champion === 'Chuy')
+  check('card: no box scores shipped to the browser', !JSON.stringify(card).includes('players'))
+  const early = bracketCardData(2025, buildBracket(loadSeason(2025, 14))!)
+  check('card: unplayed games have no scores', early.rounds[0].games.every((g) => !g.decided && g.top.score === undefined && g.top.won === undefined))
 }
 check('empty season: no bracket', buildBracket({ standings: [], matchups: [] }) === null)
 
