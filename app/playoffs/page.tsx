@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { Metadata } from 'next'
 import { availableSeasons, getDefaultSeason, getSeason } from '@/lib/data'
-import { BracketGame, BracketRound, BracketSlot, buildBracket, seasonHonors } from '@/lib/data/playoffs'
+import { BracketGame, BracketRound, BracketSlot, bracketCardData, buildBracket, seasonHonors } from '@/lib/data/playoffs'
+import { BracketShare } from '@/components/league/BracketShare'
 import { LEAGUE } from '@/lib/league'
 import { PageHeader } from '@/components/league/PageHeader'
 import { SeasonTabs } from '@/components/league/SeasonTabs'
@@ -51,6 +52,8 @@ export default async function PlayoffsPage({ searchParams }: { searchParams: { s
               {honors.turd && <Honor emoji="💩" title="The Turd" team={honors.turd} />}
             </section>
           )}
+
+          <BracketShare data={bracketCardData(season.season, bracket)} />
 
           <section className="space-y-3">
             <h2 className="text-xl font-bold tracking-tight">Championship bracket</h2>
